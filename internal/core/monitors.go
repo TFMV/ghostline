@@ -301,6 +301,14 @@ func (pm *ProcessMonitor) GetStats() map[string]interface{} {
 		hitRate = float64(cacheHits) / float64(cacheHits+cacheMisses) * 100
 	}
 
+	scansPerSec := float64(0)
+	if !pm.lastScanTime.IsZero() {
+		elapsed := time.Since(pm.lastScanTime).Seconds()
+		if elapsed > 0 {
+			scansPerSec = float64(scanCount) / elapsed
+		}
+	}
+
 	return map[string]interface{}{
 		"cache_size":     cacheSize,
 		"scan_duration":  pm.scanDuration,
@@ -308,7 +316,7 @@ func (pm *ProcessMonitor) GetStats() map[string]interface{} {
 		"active":         atomic.LoadInt64(&pm.active) == 1,
 		"scan_count":     scanCount,
 		"cache_hit_rate": hitRate,
-		"scans_per_sec":  float64(scanCount) / time.Since(pm.lastScanTime).Seconds(),
+		"scans_per_sec":  scansPerSec,
 	}
 }
 
@@ -591,6 +599,14 @@ func (nm *NetworkMonitor) GetStats() map[string]interface{} {
 		hitRate = float64(cacheHits) / float64(cacheHits+cacheMisses) * 100
 	}
 
+	scansPerSec := float64(0)
+	if !nm.lastScanTime.IsZero() {
+		elapsed := time.Since(nm.lastScanTime).Seconds()
+		if elapsed > 0 {
+			scansPerSec = float64(scanCount) / elapsed
+		}
+	}
+
 	return map[string]interface{}{
 		"cache_size":     cacheSize,
 		"scan_duration":  nm.scanDuration,
@@ -598,7 +614,7 @@ func (nm *NetworkMonitor) GetStats() map[string]interface{} {
 		"active":         atomic.LoadInt64(&nm.active) == 1,
 		"scan_count":     scanCount,
 		"cache_hit_rate": hitRate,
-		"scans_per_sec":  float64(scanCount) / time.Since(nm.lastScanTime).Seconds(),
+		"scans_per_sec":  scansPerSec,
 	}
 }
 
@@ -613,15 +629,13 @@ type FilesystemMonitor struct {
 
 	// MILITARY-GRADE Performance optimizations
 	fileCache      map[string]*CachedFileInfo
-	cacheExpiry    time.Time
 	cacheMu        sync.RWMutex
 	workerPool     chan struct{}
 	lastScanTime   time.Time
 	scanDuration   time.Duration
-	fastCache      sync.Map // Ultra-fast concurrent cache
-	scanCount      int64    // atomic scan counter
-	cacheHitCount  int64    // atomic cache hits
-	cacheMissCount int64    // atomic cache misses
+	scanCount      int64 // atomic scan counter
+	cacheHitCount  int64 // atomic cache hits
+	cacheMissCount int64 // atomic cache misses
 }
 
 type CachedFileInfo struct {
@@ -717,6 +731,14 @@ func (fm *FilesystemMonitor) GetStats() map[string]interface{} {
 		hitRate = float64(cacheHits) / float64(cacheHits+cacheMisses) * 100
 	}
 
+	scansPerSec := float64(0)
+	if !fm.lastScanTime.IsZero() {
+		elapsed := time.Since(fm.lastScanTime).Seconds()
+		if elapsed > 0 {
+			scansPerSec = float64(scanCount) / elapsed
+		}
+	}
+
 	return map[string]interface{}{
 		"cache_size":     cacheSize,
 		"scan_duration":  fm.scanDuration,
@@ -724,6 +746,6 @@ func (fm *FilesystemMonitor) GetStats() map[string]interface{} {
 		"active":         atomic.LoadInt64(&fm.active) == 1,
 		"scan_count":     scanCount,
 		"cache_hit_rate": hitRate,
-		"scans_per_sec":  float64(scanCount) / time.Since(fm.lastScanTime).Seconds(),
+		"scans_per_sec":  scansPerSec,
 	}
 }

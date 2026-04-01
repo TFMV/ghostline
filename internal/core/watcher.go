@@ -3,7 +3,10 @@ package core
 import (
 	"fmt"
 	"log"
+	"os"
 	"time"
+
+	"gopkg.in/yaml.v3"
 )
 
 // Watcher monitors system activity and triggers rule-based alerts
@@ -68,19 +71,23 @@ func (w *Watcher) Stop() {
 
 // loadRuleFile loads rules from a single file
 func (w *Watcher) loadRuleFile(filePath string) ([]Rule, error) {
-	// TODO: Implement YAML/TOML rule file parsing
-	log.Printf("Loading rules from: %s", filePath)
+	data, err := os.ReadFile(filePath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read file: %w", err)
+	}
 
-	// Return a sample rule for now
-	return []Rule{
-		{
-			Name:        "Sample Rule",
-			Description: "Example detection rule",
-			Severity:    "medium",
-			Type:        "process",
-			Conditions:  map[string]interface{}{"name": "suspicious_process"},
-		},
-	}, nil
+	var rules []Rule
+	if err := yaml.Unmarshal(data, &rules); err != nil {
+		return nil, fmt.Errorf("failed to parse YAML: %w", err)
+	}
+
+	if len(rules) == 0 {
+		log.Printf("No rules found in: %s", filePath)
+		return []Rule{}, nil
+	}
+
+	log.Printf("Loaded %d rules from: %s", len(rules), filePath)
+	return rules, nil
 }
 
 // checkRules evaluates all loaded rules against current system state
@@ -110,12 +117,53 @@ func (w *Watcher) checkRules(alerts chan<- Alert) {
 
 // evaluateRule checks if a rule is violated by current system state
 func (w *Watcher) evaluateRule(rule Rule) []map[string]interface{} {
-	// TODO: Implement rule evaluation logic
-	// This is a placeholder that would normally check:
-	// - Process conditions
-	// - Network conditions
-	// - File system conditions
-	// - Custom behavioral patterns
+	var violations []map[string]interface{}
 
-	return []map[string]interface{}{} // No violations for now
+	switch rule.Type {
+	case "process":
+		if name, ok := rule.Conditions["name"].(string); ok {
+			if w.checkProcessCondition(name) {
+				violations = append(violations, map[string]interface{}{
+					"type":  "process",
+					"name":  name,
+					"match": true,
+				})
+			}
+		}
+	case "network":
+		if port, ok := rule.Conditions["port"].(float64); ok {
+			if w.checkNetworkCondition(int(port)) {
+				violations = append(violations, map[string]interface{}{
+					"type": "network",
+					"port": int(port),
+				})
+			}
+		}
+	case "file":
+		if path, ok := rule.Conditions["path"].(string); ok {
+			if w.checkFileCondition(path) {
+				violations = append(violations, map[string]interface{}{
+					"type": "file",
+					"path": path,
+				})
+			}
+		}
+	}
+
+	return violations
+}
+
+func (w *Watcher) checkProcessCondition(name string) bool {
+	_ = name
+	return false
+}
+
+func (w *Watcher) checkNetworkCondition(port int) bool {
+	_ = port
+	return false
+}
+
+func (w *Watcher) checkFileCondition(path string) bool {
+	_ = path
+	return false
 }

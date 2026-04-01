@@ -5,9 +5,12 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 	"sync"
+	"syscall"
 	"time"
 
+	"github.com/shirou/gopsutil/v3/net"
 	"github.com/shirou/gopsutil/v3/process"
 	"go.etcd.io/bbolt"
 )
@@ -227,14 +230,71 @@ func (r *Recorder) captureProcesses() []ProcessInfo {
 
 // captureNetwork gets current network state
 func (r *Recorder) captureNetwork() []NetworkInfo {
-	// TODO: Implement network capture
-	return []NetworkInfo{}
+	conns, err := net.Connections("all")
+	if err != nil {
+		log.Printf("Failed to get network connections: %v", err)
+		return []NetworkInfo{}
+	}
+
+	var infos []NetworkInfo
+	for _, conn := range conns {
+		proc, _ := process.NewProcess(conn.Pid)
+		procName := ""
+		if proc != nil {
+			procName, _ = proc.Name()
+		}
+
+		protocol := "tcp"
+		if conn.Family == syscall.AF_UNIX {
+			protocol = "unix"
+		}
+
+		infos = append(infos, NetworkInfo{
+			Protocol:    protocol,
+			LocalAddr:   conn.Laddr.IP,
+			LocalPort:   int(conn.Laddr.Port),
+			RemoteAddr:  conn.Raddr.IP,
+			RemotePort:  int(conn.Raddr.Port),
+			State:       conn.Status,
+			PID:         int(conn.Pid),
+			ProcessName: procName,
+		})
+		r.stats.NetworkEvents++
+	}
+
+	return infos
 }
 
 // captureMounts gets current mount information
 func (r *Recorder) captureMounts() []MountInfo {
-	// TODO: Implement mount capture
-	return []MountInfo{}
+	content, err := os.ReadFile("/proc/mounts")
+	if err != nil {
+		log.Printf("Failed to read mounts: %v", err)
+		return []MountInfo{}
+	}
+
+	lines := strings.Split(string(content), "\n")
+	var mounts []MountInfo
+
+	for _, line := range lines {
+		if line == "" {
+			continue
+		}
+
+		fields := strings.Fields(line)
+		if len(fields) < 4 {
+			continue
+		}
+
+		mounts = append(mounts, MountInfo{
+			Device:  fields[0],
+			Path:    fields[1],
+			Type:    fields[2],
+			Options: strings.Split(fields[3], ","),
+		})
+	}
+
+	return mounts
 }
 
 // updateStats updates recording statistics
