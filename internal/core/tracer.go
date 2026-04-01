@@ -6,6 +6,8 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+
+	"github.com/shirou/gopsutil/v3/process"
 )
 
 // Tracer provides process and system call tracing capabilities
@@ -120,8 +122,22 @@ func (t *Tracer) showProcessTree(pid int, maxDepth int) error {
 
 // getChildProcesses returns child process IDs for the given parent PID
 func (t *Tracer) getChildProcesses(ppid int) ([]int, error) {
-	// TODO: Implement child process discovery
-	return []int{}, nil
+	proc, err := process.NewProcess(int32(ppid))
+	if err != nil {
+		return nil, err
+	}
+
+	children, err := proc.Children()
+	if err != nil {
+		return nil, err
+	}
+
+	var pids []int
+	for _, child := range children {
+		pids = append(pids, int(child.Pid))
+	}
+
+	return pids, nil
 }
 
 // traceSysCalls traces system calls for the given PID

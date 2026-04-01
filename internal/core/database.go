@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"fmt"
+	"os"
 	"runtime"
 	"sync"
 	"time"
@@ -294,7 +295,6 @@ func (fdb *FastDB) GetStats() DBStats {
 
 // Compact performs database compaction for optimal performance
 func (fdb *FastDB) Compact() error {
-	// Create a new database file
 	tempPath := fdb.db.Path() + ".compact"
 
 	compactDB, err := bbolt.Open(tempPath, 0600, &bbolt.Options{
@@ -305,10 +305,8 @@ func (fdb *FastDB) Compact() error {
 	if err != nil {
 		return err
 	}
-	defer compactDB.Close()
 
-	// Copy all data to the new database
-	return fdb.db.View(func(tx *bbolt.Tx) error {
+	if err := fdb.db.View(func(tx *bbolt.Tx) error {
 		return tx.ForEach(func(name []byte, b *bbolt.Bucket) error {
 			return compactDB.Update(func(compactTx *bbolt.Tx) error {
 				compactBucket, err := compactTx.CreateBucket(name)
@@ -321,7 +319,36 @@ func (fdb *FastDB) Compact() error {
 				})
 			})
 		})
+	}); err != nil {
+		compactDB.Close()
+		return err
+	}
+	compactDB.Close()
+
+	originalPath := fdb.db.Path()
+	fdb.db.Close()
+
+	if err := os.Rename(tempPath, originalPath); err != nil {
+		return fmt.Errorf("failed to replace database: %w", err)
+	}
+
+	reopenedDB, err := bbolt.Open(originalPath, 0600, &bbolt.Options{
+		Timeout:         1 * time.Second,
+		NoGrowSync:      false,
+		NoFreelistSync:  false,
+		FreelistType:    bbolt.FreelistMapType,
+		ReadOnly:        false,
+		MmapFlags:       0,
+		InitialMmapSize: 64 * 1024 * 1024,
+		PageSize:        4096,
+		NoSync:          false,
 	})
+	if err != nil {
+		return fmt.Errorf("failed to reopen compacted database: %w", err)
+	}
+
+	fdb.db = reopenedDB
+	return nil
 }
 
 // PreallocateBuckets preallocates commonly used buckets for performance

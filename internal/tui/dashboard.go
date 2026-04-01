@@ -102,7 +102,6 @@ type ProcessData struct {
 	Sleeping    int
 	Zombie      int
 	CollectedAt time.Time
-	mu          sync.RWMutex
 }
 
 type FastProcessInfo struct {
@@ -123,7 +122,6 @@ type NetworkData struct {
 	Established int
 	Listening   int
 	CollectedAt time.Time
-	mu          sync.RWMutex
 }
 
 type FastConnectionInfo struct {
@@ -149,7 +147,6 @@ type AlertData struct {
 	Recent      []core.Alert
 	Count       AlertCount
 	CollectedAt time.Time
-	mu          sync.RWMutex
 }
 
 type AlertCount struct {
@@ -528,6 +525,9 @@ func (d *Dashboard) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.MouseMsg:
 		return d.handleMouseMsg(msg)
+
+	case dataMsg:
+		return d.handleDataMsg(msg)
 	}
 
 	return d, nil
@@ -932,5 +932,4 @@ type tickMsg time.Time
 
 type dataMsg struct {
 	data interface{}
-	err  error
 }

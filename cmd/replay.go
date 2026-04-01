@@ -61,7 +61,7 @@ func runReplay(cmd *cobra.Command, args []string) {
 		fmt.Printf("🔍 Filter: %s\n", replayFilter)
 	}
 
-	fmt.Printf("\n▶Starting playback...\n\n")
+	fmt.Printf("\n▶ Starting playback...\n\n")
 
 	if err := player.Play(config); err != nil {
 		log.Fatalf("Playback failed: %v", err)

@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"os"
 	"time"
 )
 
@@ -186,12 +187,31 @@ type FIFOInjection struct {
 
 // WriteToFile is a utility function for writing content to files
 func WriteToFile(filename string, content string) error {
-	// TODO: Implement file writing
-	return fmt.Errorf("WriteToFile not yet implemented")
+	f, err := os.Create(filename)
+	if err != nil {
+		return fmt.Errorf("failed to create file: %w", err)
+	}
+	defer f.Close()
+
+	_, err = f.WriteString(content)
+	if err != nil {
+		return fmt.Errorf("failed to write content: %w", err)
+	}
+	return nil
 }
 
 // LogAlert logs an alert to the specified file
 func LogAlert(filename string, alert Alert) error {
-	// TODO: Implement alert logging
-	return fmt.Errorf("LogAlert not yet implemented")
+	f, err := os.OpenFile(filename, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	if err != nil {
+		return fmt.Errorf("failed to open file: %w", err)
+	}
+	defer f.Close()
+
+	line := alert.Format() + "\n"
+	_, err = f.WriteString(line)
+	if err != nil {
+		return fmt.Errorf("failed to write alert: %w", err)
+	}
+	return nil
 }
