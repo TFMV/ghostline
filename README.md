@@ -25,6 +25,8 @@ go build -o ghostline
 
 ## Usage
 
+For detailed usage instructions, see [USAGE.md](USAGE.md).
+
 ```bash
 # Start the TUI dashboard
 ghostline dashboard
@@ -46,6 +48,8 @@ ghostline decoy deploy --type ssh,http --port 2222
 ```
 
 ## Commands
+
+For detailed command usage and dashboard navigation, see [USAGE.md](USAGE.md).
 
 | Command | Description |
 |---------|-------------|
